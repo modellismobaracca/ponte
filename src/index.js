@@ -23,7 +23,7 @@ async function mostraStampanti() {
 async function avvia() {
   const config = leggiConfigurazione();
   const api = creaApi(config);
-  const esecutore = creaEsecutore({ api, stampaPdf, registro });
+  const esecutore = creaEsecutore({ api, stampaPdf, registro, cartaEtichette: config.cartaEtichette });
   registro.info(`Ponte ${version} avviato verso ${config.indirizzo}`);
 
   let ultimaConfigurazione = 0;

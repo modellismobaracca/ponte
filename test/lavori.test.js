@@ -37,7 +37,7 @@ test('documento A4: scarica il PDF, stampa le copie, esito fatto', async () => {
   const f = finti({ lavori: [documento] });
   await creaEsecutore(f).giro();
 
-  assert.deepEqual(f.chiamate.stampe, [{ pdf: '%PDF 7', stampante: 'Brother HL-1210W', copie: 2, scala: 'shrink' }]);
+  assert.deepEqual(f.chiamate.stampe, [{ pdf: '%PDF 7', stampante: 'Brother HL-1210W', copie: 2, scala: 'shrink', carta: null }]);
   assert.deepEqual(f.chiamate.esiti, [{ id: 7, stato: 'fatto', esito: { copie: 2 } }]);
 });
 
@@ -51,7 +51,7 @@ test('etichette senza scala, tipo sconosciuto o senza stampante: errore senza st
   });
   await creaEsecutore(f).giro();
 
-  assert.deepEqual(f.chiamate.stampe.map((s) => [s.stampante, s.copie, s.scala]), [['Brother QL-700', 1, 'noscale']]);
+  assert.deepEqual(f.chiamate.stampe.map((s) => [s.stampante, s.copie, s.scala, s.carta]), [['Brother QL-700', 1, 'noscale', '62mm']]);
   assert.deepEqual(f.chiamate.esiti.map((e) => [e.id, e.stato]), [[1, 'fatto'], [2, 'errore'], [3, 'errore']]);
 });
 

@@ -9,7 +9,7 @@ const SCALA = { etichette: 'noscale', documento: 'shrink' };
  * Se l'esito non arriva (rete giù) resta in "inSospeso" e si rimanda al giro dopo; se nel frattempo bo-next
  * ridà lo stesso lavoro (dopo 2 minuti lo rimette in coda) non si ristampa: si rimanda solo l'esito.
  */
-function creaEsecutore({ api, stampaPdf, registro }) {
+function creaEsecutore({ api, stampaPdf, registro, cartaEtichette = '62mm' }) {
   const inSospeso = new Map(); // id → { stato, esito }
 
   async function mandaEsito(id, stato, esito) {
@@ -43,7 +43,7 @@ function creaEsecutore({ api, stampaPdf, registro }) {
     const copie = Number(lavoro.dati?.copie) || 1;
     try {
       const pdf = await api.pdf(lavoro.id);
-      await stampaPdf(pdf, { stampante, copie, scala: SCALA[lavoro.tipo] });
+      await stampaPdf(pdf, { stampante, copie, scala: SCALA[lavoro.tipo], carta: lavoro.tipo === 'etichette' ? cartaEtichette : null });
     } catch (e) {
       registro.errore(`Lavoro ${lavoro.id} (${lavoro.tipo}) su ${stampante}: ${e.message}`);
       await mandaEsito(lavoro.id, 'errore', { messaggio: e.message });

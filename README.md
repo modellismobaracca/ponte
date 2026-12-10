@@ -16,6 +16,10 @@ Oggi stampa etichette e documenti A4. Lo scontrino sull'RT e lo scanner arrivera
    - `token`: si crea in bo-next da **Impostazioni → Postazioni → Genera token**.
 4. Lancia `npm run stampanti` per vedere i nomi esatti delle stampanti di Windows. In bo-next, negli
    apparecchi della postazione, scrivi questo nome nel campo dell'indirizzo.
+   - **Stampante di etichette QL**: in Windows, Proprietà stampante → Avanzate → **Impostazioni
+     predefinite** (valgono per tutti gli utenti, anche per il servizio) → Formato carta `62mm`,
+     Lunghezza `22` mm. Il ponte chiede il formato `62mm` (`cartaEtichette` in `config.json`), ma la
+     lunghezza la decide il driver (di partenza 90 mm).
 5. Prova a mano con `npm start` e stampa qualcosa da bo-next. Per fermarlo premi Ctrl+C.
 6. Installa il servizio, da un prompt aperto come amministratore: `npm run installa-servizio`.
    Il ponte partirà da solo a ogni accensione del PC.

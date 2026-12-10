@@ -7,13 +7,21 @@ const path = require('node:path');
 /**
  * Stampa di un PDF su una stampante di Windows, senza finestre (pdf-to-printer usa SumatraPDF).
  * Etichette: "noscale" (il PDF è già della misura dell'etichetta); documenti A4: "shrink" (riduce solo se serve).
+ * carta: nome del formato del driver (QL: "62mm" = rotolo continuo 62 mm); senza, quello predefinito del driver.
  */
-async function stampaPdf(contenuto, { stampante, copie = 1, scala = 'noscale' }) {
+async function stampaPdf(contenuto, { stampante, copie = 1, scala = 'noscale', carta = null }) {
   const { print } = require('pdf-to-printer');
   const file = path.join(os.tmpdir(), `ponte-${process.pid}-${Date.now()}.pdf`);
   fs.writeFileSync(file, contenuto);
   try {
-    await print(file, { printer: stampante, copies: Math.max(1, Math.min(20, copie)), scale: scala });
+    const opzioni = { printer: stampante, copies: Math.max(1, Math.min(20, copie)), scale: scala };
+    if (carta) {
+      // etichette: formato del driver e niente rotazione automatica (la pagina 62 × 22 è più larga che alta e
+      // SumatraPDF la girerebbe per farla stare sul rotolo "in verticale")
+      opzioni.paperSize = carta;
+      opzioni.orientation = 'portrait';
+    }
+    await print(file, opzioni);
   } finally {
     fs.rmSync(file, { force: true });
   }

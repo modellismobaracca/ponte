@@ -26,6 +26,8 @@ function leggiConfigurazione(file = path.join(CARTELLA, 'config.json')) {
     token: String(dati.token),
     secondiLavori: Number(dati.secondiLavori) || 2,
     minutiConfigurazione: Number(dati.minutiConfigurazione) || 5,
+    // formato carta del driver per le etichette (QL: "62mm" = rotolo continuo; o un formato su misura "62x22")
+    cartaEtichette: dati.cartaEtichette || '62mm',
   };
 }
 
