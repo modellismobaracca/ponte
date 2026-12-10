@@ -1,0 +1,56 @@
+'use strict';
+
+const { version } = require('../package.json');
+
+/**
+ * Chiamate a bo-next (routes/api.php, prefisso /api/v1/ponte) con il token della postazione.
+ * fetchFn si può sostituire nei test.
+ */
+function creaApi({ indirizzo, token }, fetchFn = fetch) {
+  const base = `${indirizzo}/api/v1/ponte`;
+  const intestazioni = {
+    Authorization: `Bearer ${token}`,
+    'X-Ponte-Versione': version,
+    Accept: 'application/json',
+  };
+
+  async function chiama(metodo, percorso, corpo) {
+    const risposta = await fetchFn(base + percorso, {
+      method: metodo,
+      headers: corpo ? { ...intestazioni, 'Content-Type': 'application/json' } : intestazioni,
+      body: corpo ? JSON.stringify(corpo) : undefined,
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!risposta.ok) {
+      let messaggio = `HTTP ${risposta.status}`;
+      try {
+        messaggio += `: ${(await risposta.json()).errore ?? ''}`;
+      } catch {
+        // risposta non JSON
+      }
+      const errore = new Error(messaggio);
+      errore.stato = risposta.status;
+      throw errore;
+    }
+
+    return risposta;
+  }
+
+  return {
+    async configurazione() {
+      return (await chiama('GET', '/configurazione')).json();
+    },
+    async lavori() {
+      return (await (await chiama('GET', '/lavori')).json()).lavori ?? [];
+    },
+    /** Il PDF del lavoro (etichette o documento) come Buffer */
+    async pdf(id) {
+      return Buffer.from(await (await chiama('GET', `/lavori/${id}/pdf`)).arrayBuffer());
+    },
+    async esito(id, stato, esito = {}) {
+      return (await chiama('POST', `/lavori/${id}/esito`, { stato, esito })).json();
+    },
+  };
+}
+
+module.exports = { creaApi };
