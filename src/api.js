@@ -17,8 +17,9 @@ function creaApi({ indirizzo, token }, fetchFn = fetch) {
   async function chiama(metodo, percorso, corpo) {
     const risposta = await fetchFn(base + percorso, {
       method: metodo,
-      headers: corpo ? { ...intestazioni, 'Content-Type': 'application/json' } : intestazioni,
-      body: corpo ? JSON.stringify(corpo) : undefined,
+      // FormData (pagina scansionata): il Content-Type con il separatore lo mette fetch
+      headers: corpo && !(corpo instanceof FormData) ? { ...intestazioni, 'Content-Type': 'application/json' } : intestazioni,
+      body: corpo instanceof FormData ? corpo : corpo ? JSON.stringify(corpo) : undefined,
       signal: AbortSignal.timeout(30000),
     });
     if (!risposta.ok) {
@@ -46,6 +47,13 @@ function creaApi({ indirizzo, token }, fetchFn = fetch) {
     /** Il PDF del lavoro (etichette o documento) come Buffer */
     async pdf(id) {
       return Buffer.from(await (await chiama('GET', `/lavori/${id}/pdf`)).arrayBuffer());
+    },
+    /** Pagina scansionata (Buffer JPG): bo-next la tiene per la finestra "Scansione" e chiude il lavoro */
+    async pagina(id, jpg) {
+      const modulo = new FormData();
+      modulo.append('file', new Blob([jpg], { type: 'image/jpeg' }), `scansione-${id}.jpg`);
+
+      return (await chiama('POST', `/lavori/${id}/pagina`, modulo)).json();
     },
     async esito(id, stato, esito = {}) {
       return (await chiama('POST', `/lavori/${id}/esito`, { stato, esito })).json();

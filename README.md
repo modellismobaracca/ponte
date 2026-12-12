@@ -4,7 +4,7 @@ Programma per i PC del negozio (cassa, soppalco, portatile). Ogni 2 secondi chie
 degli apparecchi collegati a quel PC, scarica il PDF e lo stampa sulla stampante di Windows giusta. Non
 si apre nessuna finestra. Poi comunica a bo-next com'è andata.
 
-Oggi stampa etichette e documenti A4. Lo scontrino sull'RT e lo scanner arriveranno più avanti
+Oggi stampa etichette e documenti A4 e acquisisce dallo scanner. Lo scontrino sull'RT arriverà più avanti
 (`docs/stampanti-rt.md` in bo-next).
 
 ## Installazione (una volta per PC)
@@ -25,6 +25,20 @@ Oggi stampa etichette e documenti A4. Lo scontrino sull'RT e lo scanner arrivera
    Il ponte partirà da solo a ogni accensione del PC.
 
 Il log si trova in `log\ponte.log`.
+
+## Scanner (Canon LiDE 400)
+
+1. Installa NAPS2 (gratuito) da naps2.com, nella cartella proposta (`C:\Program Files\NAPS2`). Se lo metti
+   altrove, scrivi il percorso di `NAPS2.Console.exe` in `config.json` (`naps2`).
+2. Lancia `npm run scanner` per vedere il nome dello scanner. In bo-next, Impostazioni → Postazioni, aggiungi
+   un apparecchio di tipo **Scanner** e scrivi questo nome (basta una parte, es. `LiDE 400`) nel campo
+   dell'indirizzo.
+3. Se lo scanner non compare, prova il driver TWAIN: `"driverScanner": "twain"` in `config.json`.
+4. Da una scheda movimento: Documenti → **Scansiona** → Scansiona una pagina. Il ponte acquisisce dal vetro
+   (A4, 300 dpi, foglio raddrizzato) e manda la pagina a bo-next; per più pagine si ripete. Il PDF lo crea bo-next.
+
+Il servizio Windows gira come utente di sistema: se lo scanner funziona con `npm start` ma non dal servizio,
+in Servizi di Windows → **Ponte bo-next** → Proprietà → Connessione, scegli l'utente del PC.
 
 ## Aggiornare
 

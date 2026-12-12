@@ -3,14 +3,18 @@
 /** Lavori che si stampano da un PDF scaricato da bo-next (App\Periferiche\PdfLavoro) */
 const SCALA = { etichette: 'noscale', documento: 'shrink' };
 
+/** Scansione di una pagina dallo scanner (App\Allegati\Scansioni): la pagina va a bo-next, che chiude il lavoro */
+const ACQUISIZIONE = 'acquisizione';
+
 /**
  * Esegue i lavori presi dalla coda, uno dopo l'altro, e manda l'esito a bo-next.
  *
  * Se l'esito non arriva (rete giù) resta in "inSospeso" e si rimanda al giro dopo; se nel frattempo bo-next
  * ridà lo stesso lavoro (dopo 2 minuti lo rimette in coda) non si ristampa: si rimanda solo l'esito.
+ * Lo stesso per le scansioni: la pagina già acquisita si rimanda, senza scansionare di nuovo.
  */
-function creaEsecutore({ api, stampaPdf, registro, cartaEtichette = '62mm' }) {
-  const inSospeso = new Map(); // id → { stato, esito }
+function creaEsecutore({ api, stampaPdf, scansiona, registro, cartaEtichette = '62mm' }) {
+  const inSospeso = new Map(); // id → { stato, esito } oppure { pagina }
 
   async function mandaEsito(id, stato, esito) {
     try {
@@ -22,10 +26,53 @@ function creaEsecutore({ api, stampaPdf, registro, cartaEtichette = '62mm' }) {
     }
   }
 
+  async function mandaPagina(id, pagina) {
+    try {
+      await api.pagina(id, pagina);
+      inSospeso.delete(id);
+      registro.info(`Lavoro ${id}: pagina scansionata inviata (${Math.round(pagina.length / 1024)} KB).`);
+    } catch (e) {
+      // bo-next ha rifiutato la pagina (4xx): inutile riprovare
+      if (e.stato >= 400 && e.stato < 500) {
+        inSospeso.delete(id);
+        registro.errore(`Lavoro ${id}: pagina rifiutata (${e.message}).`);
+        await mandaEsito(id, 'errore', { messaggio: e.message });
+
+        return;
+      }
+      inSospeso.set(id, { pagina });
+      registro.errore(`Lavoro ${id}: pagina non inviata (${e.message}), riprovo.`);
+    }
+  }
+
+  async function acquisisci(lavoro) {
+    const dispositivo = lavoro.apparecchio?.indirizzo;
+    if (!dispositivo) {
+      await mandaEsito(lavoro.id, 'errore', { messaggio: `Scanner "${lavoro.apparecchio?.nome}" senza nome del dispositivo (npm run scanner).` });
+
+      return;
+    }
+    let pagina;
+    try {
+      pagina = await scansiona({ dispositivo, colore: lavoro.dati?.colore });
+    } catch (e) {
+      registro.errore(`Lavoro ${lavoro.id} (scansione) su ${dispositivo}: ${e.message}`);
+      await mandaEsito(lavoro.id, 'errore', { messaggio: e.message });
+
+      return;
+    }
+    await mandaPagina(lavoro.id, pagina);
+  }
+
   async function esegui(lavoro) {
     if (inSospeso.has(lavoro.id)) {
-      const { stato, esito } = inSospeso.get(lavoro.id);
-      await mandaEsito(lavoro.id, stato, esito);
+      const sospeso = inSospeso.get(lavoro.id);
+      await (sospeso.pagina ? mandaPagina(lavoro.id, sospeso.pagina) : mandaEsito(lavoro.id, sospeso.stato, sospeso.esito));
+
+      return;
+    }
+    if (lavoro.tipo === ACQUISIZIONE) {
+      await acquisisci(lavoro);
 
       return;
     }
@@ -56,8 +103,8 @@ function creaEsecutore({ api, stampaPdf, registro, cartaEtichette = '62mm' }) {
 
   /** Un giro: prima gli esiti rimasti indietro, poi i lavori nuovi */
   async function giro() {
-    for (const [id, { stato, esito }] of [...inSospeso]) {
-      await mandaEsito(id, stato, esito);
+    for (const [id, sospeso] of [...inSospeso]) {
+      await (sospeso.pagina ? mandaPagina(id, sospeso.pagina) : mandaEsito(id, sospeso.stato, sospeso.esito));
     }
     const lavori = await api.lavori();
     for (const lavoro of lavori) {

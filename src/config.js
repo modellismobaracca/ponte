@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { NAPS2 } = require('./scansione');
 
 const CARTELLA = path.resolve(__dirname, '..');
 
@@ -28,6 +29,9 @@ function leggiConfigurazione(file = path.join(CARTELLA, 'config.json')) {
     minutiConfigurazione: Number(dati.minutiConfigurazione) || 5,
     // formato carta del driver per le etichette (QL: "62mm" = rotolo continuo; o un formato su misura "62x22")
     cartaEtichette: dati.cartaEtichette || '62mm',
+    // scanner: programma NAPS2 e driver di Windows (wia; twain se lo scanner non si vede con wia)
+    naps2: dati.naps2 || NAPS2,
+    driverScanner: dati.driverScanner || 'wia',
   };
 }
 
