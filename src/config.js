@@ -33,9 +33,21 @@ function leggiConfigurazione(file = path.join(CARTELLA, 'config.json')) {
     // formato carta del driver per le etichette (QL: "62mm" = rotolo continuo; o un formato su misura "62x22")
     cartaEtichette: dati.cartaEtichette || '62mm',
     // scanner: programma NAPS2 e driver di Windows (wia; twain se lo scanner non si vede con wia)
-    naps2: dati.naps2 || NAPS2,
+    naps2: trovaNaps2(dati.naps2),
     driverScanner: dati.driverScanner || 'wia',
   };
 }
 
-module.exports = { leggiConfigurazione, CARTELLA };
+/** NAPS2.Console.exe: quello scritto in config.json se c'è, altrimenti le cartelle di installazione solite */
+function trovaNaps2(configurato, esiste = fs.existsSync) {
+  const candidati = [
+    configurato,
+    NAPS2,
+    'C:\\Program Files (x86)\\NAPS2\\NAPS2.Console.exe',
+    path.join(process.env.LOCALAPPDATA || '', 'Programs', 'NAPS2', 'NAPS2.Console.exe'),
+  ].filter(Boolean);
+
+  return candidati.find((file) => esiste(file)) ?? configurato ?? NAPS2;
+}
+
+module.exports = { leggiConfigurazione, trovaNaps2, CARTELLA };

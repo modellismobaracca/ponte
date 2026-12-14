@@ -70,3 +70,12 @@ test('config.json: spazi intorno a token e indirizzo e BOM di Blocco note si tol
     fs.rmSync(file, { force: true });
   }
 });
+
+test('NAPS2: quello di config.json se c\'è, altrimenti la prima cartella di installazione che esiste', () => {
+  const { trovaNaps2 } = require('../src/config');
+  const x86 = 'C:\\Program Files (x86)\\NAPS2\\NAPS2.Console.exe';
+
+  assert.equal(trovaNaps2('D:\\NAPS2\\NAPS2.Console.exe', (f) => f.startsWith('D:')), 'D:\\NAPS2\\NAPS2.Console.exe');
+  assert.equal(trovaNaps2('D:\\sbagliato.exe', (f) => f === x86), x86);
+  assert.equal(trovaNaps2(undefined, () => false), 'C:\\Program Files\\NAPS2\\NAPS2.Console.exe');
+});
