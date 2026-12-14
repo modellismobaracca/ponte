@@ -6,6 +6,7 @@ const { creaEsecutore } = require('./lavori');
 const { creaInvioDispositivi } = require('./dispositivi');
 const { stampaPdf, elencoStampanti } = require('./stampa');
 const { scansiona, elencoScanner } = require('./scansione');
+const { inviaComandi } = require('./rt-ditron');
 const registro = require('./registro');
 const { version } = require('../package.json');
 
@@ -30,6 +31,17 @@ async function mostraScanner() {
   }
 }
 
+/** "node src/index.js rt 192.168.1.201": prova del collegamento con l'RT, manda solo CLEAR (niente di fiscale) */
+async function provaRt() {
+  const ip = process.argv[3];
+  if (!ip) {
+    throw new Error('Scrivi l\'IP dell\'RT: npm run rt 192.168.1.201');
+  }
+  for (const r of await inviaComandi(ip, ['CLEAR'])) {
+    console.log(`${r.comando} → ${r.risposta}`);
+  }
+}
+
 async function avvia() {
   const config = leggiConfigurazione();
   const api = creaApi(config);
@@ -37,6 +49,7 @@ async function avvia() {
     api,
     stampaPdf,
     scansiona: (opzioni) => scansiona({ ...opzioni, naps2: config.naps2, driver: config.driverScanner }),
+    inviaRt: inviaComandi,
     registro,
     cartaEtichette: config.cartaEtichette,
   });
@@ -79,7 +92,7 @@ async function avvia() {
 
 if (require.main === module) {
   const comando = process.argv[2];
-  const azioni = { stampanti: mostraStampanti, scanner: mostraScanner };
+  const azioni = { stampanti: mostraStampanti, scanner: mostraScanner, rt: provaRt };
   (azioni[comando] ?? avvia)().catch((e) => {
     registro.errore(e.message);
     process.exit(1);

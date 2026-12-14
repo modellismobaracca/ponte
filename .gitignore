@@ -3,3 +3,6 @@ config.json
 log/
 servizio/daemon/
 src/daemon/
+
+# Documentazione Ditron (concessa ai rivenditori, il repo è pubblico): solo in locale
+docs/ditron/

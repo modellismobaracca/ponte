@@ -6,6 +6,9 @@ const SCALA = { etichette: 'noscale', documento: 'shrink' };
 /** Scansione di una pagina dallo scanner (App\Allegati\Scansioni): la pagina va a bo-next, che chiude il lavoro */
 const ACQUISIZIONE = 'acquisizione';
 
+/** Scontrino sull'RT: i comandi WEC li prepara bo-next (lavoro.dati.righe), il ponte li manda e basta */
+const SCONTRINO = 'scontrino';
+
 /**
  * Esegue i lavori presi dalla coda, uno dopo l'altro, e manda l'esito a bo-next.
  *
@@ -13,7 +16,7 @@ const ACQUISIZIONE = 'acquisizione';
  * ridà lo stesso lavoro (dopo 2 minuti lo rimette in coda) non si ristampa: si rimanda solo l'esito.
  * Lo stesso per le scansioni: la pagina già acquisita si rimanda, senza scansionare di nuovo.
  */
-function creaEsecutore({ api, stampaPdf, scansiona, registro, cartaEtichette = '62mm' }) {
+function creaEsecutore({ api, stampaPdf, scansiona, inviaRt, registro, cartaEtichette = '62mm' }) {
   const inSospeso = new Map(); // id → { stato, esito } oppure { pagina }
 
   async function mandaEsito(id, stato, esito) {
@@ -64,6 +67,42 @@ function creaEsecutore({ api, stampaPdf, scansiona, registro, cartaEtichette = '
     await mandaPagina(lavoro.id, pagina);
   }
 
+  /**
+   * Scontrino: mai mandato due volte. Se i comandi sono partiti e la risposta non è arrivata completa
+   * l'esito è "da_verificare" (lo controlla l'operatore sull'RT); "errore" solo se l'RT non ha ricevuto
+   * niente o ha rifiutato un comando (scontrino non chiuso).
+   */
+  async function scontrino(lavoro) {
+    const ip = lavoro.apparecchio?.indirizzo;
+    if (!ip) {
+      await mandaEsito(lavoro.id, 'errore', { messaggio: `RT "${lavoro.apparecchio?.nome}" senza indirizzo IP.` });
+
+      return;
+    }
+    let risposte;
+    try {
+      risposte = await inviaRt(ip, lavoro.dati?.righe);
+    } catch (e) {
+      const stato = e.inviato ? 'da_verificare' : 'errore';
+      registro.errore(`Lavoro ${lavoro.id} (scontrino) su ${ip}: ${e.message} → ${stato}`);
+      await mandaEsito(lavoro.id, stato, { messaggio: e.message });
+
+      return;
+    }
+    const sbagliata = risposte.findIndex((r) => !r.ok);
+    const esito = { risposte: risposte.map((r) => r.risposta) };
+    if (sbagliata >= 0) {
+      const r = risposte[sbagliata];
+      const messaggio = `Riga ${sbagliata + 1} "${r.comando}": ${r.risposta}. Controlla l'RT: lo scontrino può essere rimasto aperto.`;
+      registro.errore(`Lavoro ${lavoro.id} (scontrino) su ${ip}: ${messaggio}`);
+      await mandaEsito(lavoro.id, 'errore', { ...esito, messaggio, codice: r.codice });
+
+      return;
+    }
+    registro.info(`Lavoro ${lavoro.id} (scontrino) stampato su ${ip}, ${risposte.length} comandi.`);
+    await mandaEsito(lavoro.id, 'fatto', esito);
+  }
+
   async function esegui(lavoro) {
     if (inSospeso.has(lavoro.id)) {
       const sospeso = inSospeso.get(lavoro.id);
@@ -73,6 +112,11 @@ function creaEsecutore({ api, stampaPdf, scansiona, registro, cartaEtichette = '
     }
     if (lavoro.tipo === ACQUISIZIONE) {
       await acquisisci(lavoro);
+
+      return;
+    }
+    if (lavoro.tipo === SCONTRINO) {
+      await scontrino(lavoro);
 
       return;
     }

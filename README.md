@@ -4,8 +4,8 @@ Programma per i PC del negozio a cui sono collegati stampanti, scanner o RT. Ogn
 i lavori degli apparecchi di quel PC, scarica il PDF e lo stampa sulla stampante di Windows giusta (o acquisisce
 dallo scanner). Non si apre nessuna finestra. Poi comunica a bo-next com'è andata.
 
-Oggi stampa etichette e documenti A4 e acquisisce dallo scanner. Lo scontrino sull'RT arriverà più avanti
-(`docs/stampanti-rt.md` in bo-next).
+Stampa etichette e documenti A4, acquisisce dallo scanner e manda gli scontrini all'RT Ditron in rete
+(protocollo in `docs/stampanti-rt.md` di bo-next).
 
 **Un PC senza apparecchi (es. il portatile) non ha bisogno del ponte**: in bo-next basta una postazione di tipo
 "Tablet / solo cassa", che stampa sugli apparecchi degli altri PC.
@@ -47,6 +47,18 @@ Il log si trova in `C:\ponte\log\ponte.log`.
   (A4, 300 dpi, foglio raddrizzato) e manda la pagina a bo-next; per più pagine si ripete. Il PDF lo crea bo-next.
 - Lo scanner si vede solo se il servizio gira con l'utente del PC (Servizi di Windows → **Ponte bo-next** →
   Proprietà → Connessione). Lo script lo imposta già; un utente senza password non può far girare servizi.
+
+## RT (scontrino)
+
+- Collegamento diretto in rete, come Easyfatt: niente driver da installare. Nella postazione l'apparecchio di tipo
+  RT ha come indirizzo l'IP della cassa (es. `192.168.1.201`; altra porta: `192.168.1.201:443`).
+- Prova del collegamento: `npm run rt 192.168.1.201`. Manda solo `CLEAR`, quindi non stampa niente di fiscale; deve
+  rispondere `CLEAR → OK.`
+- I comandi dello scontrino li prepara bo-next: il ponte li manda all'RT e riporta la risposta riga per riga. Uno
+  scontrino non si manda mai due volte: se i comandi sono partiti e la risposta non arriva, in bo-next resta
+  **da verificare** e lo controlla chi è in cassa.
+- I manuali Ditron (WinEcrCom, concessi ai rivenditori) restano in `docs/ditron/` solo sul PC: la cartella è esclusa
+  da git perché il repo è pubblico.
 
 ## Installazione a mano (se lo script non si può usare)
 

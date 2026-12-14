@@ -1,7 +1,7 @@
 {
   "name": "ponte",
-  "version": "0.3.0",
-  "description": "Ponte delle periferiche di bo-next (Modellismo F. Baracca): prende i lavori dalla coda di bo-next, li stampa sulle stampanti di Windows e acquisisce dallo scanner",
+  "version": "0.4.0",
+  "description": "Ponte delle periferiche di bo-next (Modellismo F. Baracca): prende i lavori dalla coda di bo-next, li stampa sulle stampanti di Windows, acquisisce dallo scanner e manda gli scontrini all'RT",
   "private": true,
   "main": "src/index.js",
   "engines": {
@@ -11,6 +11,7 @@
     "start": "node src/index.js",
     "stampanti": "node src/index.js stampanti",
     "scanner": "node src/index.js scanner",
+    "rt": "node src/index.js rt",
     "test": "node --test test/",
     "installa-servizio": "node servizio/installa.js",
     "disinstalla-servizio": "node servizio/disinstalla.js"
