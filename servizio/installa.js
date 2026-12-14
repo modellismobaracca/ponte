@@ -2,6 +2,7 @@
 
 // Installa il ponte come servizio di Windows ("Ponte bo-next"): parte all'accensione del PC e si riavvia da solo.
 // Da lanciare una volta, da un prompt aperto come amministratore: npm run installa-servizio
+const fs = require('node:fs');
 const path = require('node:path');
 const { Service } = require('node-windows');
 const { leggiConfigurazione } = require('../src/config');
@@ -39,7 +40,27 @@ if (process.env.PONTE_UTENTE && process.env.PONTE_PASSWORD) {
   servizio.logOnAs.domain = process.env.PONTE_DOMINIO || process.env.COMPUTERNAME;
 }
 
+/**
+ * node-windows dichiara mungeCredentialsAfterInstall ma non lo applica: la password resterebbe in chiaro nel file
+ * .xml del servizio (src\daemon). Windows l'ha già salvata all'installazione, quindi nel file non serve più.
+ */
+function togliPasswordDaiFile() {
+  const cartella = path.join(__dirname, '..', 'src', 'daemon');
+  if (!fs.existsSync(cartella)) {
+    return;
+  }
+  for (const nome of fs.readdirSync(cartella).filter((n) => n.toLowerCase().endsWith('.xml'))) {
+    const file = path.join(cartella, nome);
+    const testo = fs.readFileSync(file, 'utf8');
+    const pulito = testo.replace(/<password>[\s\S]*?<\/password>/gi, '<password></password>');
+    if (pulito !== testo) {
+      fs.writeFileSync(file, pulito, 'utf8');
+    }
+  }
+}
+
 servizio.on('install', () => {
+  togliPasswordDaiFile();
   servizio.start();
   console.log('Servizio "Ponte bo-next" installato e avviato. Log in log\\ponte.log');
 });
