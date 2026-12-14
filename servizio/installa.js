@@ -8,6 +8,17 @@ const { leggiConfigurazione } = require('../src/config');
 
 leggiConfigurazione(); // prima di installare: config.json deve esserci ed essere giusto
 
+// node-windows 1.0.0-beta.8 ha un console.log di debug (winsw.js ~riga 77) che stampa tutta la configurazione,
+// password dell'utente compresa: quel messaggio non va mai a video.
+const consoleLogOriginale = console.log;
+console.log = (...argomenti) => {
+  const primo = argomenti[0];
+  if (primo && typeof primo === 'object' && 'loc' in primo && 'config' in primo) {
+    return;
+  }
+  consoleLogOriginale(...argomenti);
+};
+
 const servizio = new Service({
   name: 'Ponte bo-next',
   description: 'Stampa etichette e documenti di bo-next sulle stampanti di questo PC.',
