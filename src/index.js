@@ -3,6 +3,7 @@
 const { leggiConfigurazione } = require('./config');
 const { creaApi } = require('./api');
 const { creaEsecutore } = require('./lavori');
+const { creaInvioDispositivi } = require('./dispositivi');
 const { stampaPdf, elencoStampanti } = require('./stampa');
 const { scansiona, elencoScanner } = require('./scansione');
 const registro = require('./registro');
@@ -39,6 +40,12 @@ async function avvia() {
     registro,
     cartaEtichette: config.cartaEtichette,
   });
+  const dispositivi = creaInvioDispositivi({
+    api,
+    elencoStampanti,
+    elencoScanner: () => elencoScanner({ naps2: config.naps2, driver: config.driverScanner }),
+    registro,
+  });
   registro.info(`Ponte ${version} avviato verso ${config.indirizzo}`);
 
   let ultimaConfigurazione = 0;
@@ -49,6 +56,8 @@ async function avvia() {
         const { postazione, apparecchi } = await api.configurazione();
         ultimaConfigurazione = Date.now();
         registro.info(`Postazione "${postazione.nome}": ${apparecchi.map((a) => `${a.nome} (${a.tipo}) → ${a.indirizzo ?? '?'}`).join(', ') || 'nessun apparecchio'}`);
+        // stampanti e scanner del PC per la tendina di bo-next (solo se cambiati); un errore qui non ferma le stampe
+        await dispositivi.invia().catch((e) => registro.errore(`Invio stampanti e scanner non riuscito: ${e.message}`));
       }
       await esecutore.giro();
       if (errori > 0) {

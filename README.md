@@ -1,55 +1,63 @@
 # Ponte bo-next
 
-Programma per i PC del negozio (cassa, soppalco, portatile). Ogni 2 secondi chiede a bo-next i lavori
-degli apparecchi collegati a quel PC, scarica il PDF e lo stampa sulla stampante di Windows giusta. Non
-si apre nessuna finestra. Poi comunica a bo-next com'è andata.
+Programma per i PC del negozio a cui sono collegati stampanti, scanner o RT. Ogni 2 secondi chiede a bo-next
+i lavori degli apparecchi di quel PC, scarica il PDF e lo stampa sulla stampante di Windows giusta (o acquisisce
+dallo scanner). Non si apre nessuna finestra. Poi comunica a bo-next com'è andata.
 
 Oggi stampa etichette e documenti A4 e acquisisce dallo scanner. Lo scontrino sull'RT arriverà più avanti
 (`docs/stampanti-rt.md` in bo-next).
 
-## Installazione (una volta per PC)
+**Un PC senza apparecchi (es. il portatile) non ha bisogno del ponte**: in bo-next basta una postazione di tipo
+"Tablet / solo cassa", che stampa sugli apparecchi degli altri PC.
 
-1. Installa Node.js 20 o successivo da nodejs.org.
-2. Scarica il repository in una cartella, per esempio `C:\ponte`, e lancia `npm install`.
-3. Copia `config.esempio.json` in `config.json` e completa due campi:
-   - `indirizzo`: l'indirizzo di bo-next;
-   - `token`: si crea in bo-next da **Impostazioni → Postazioni → Genera token**.
-4. Lancia `npm run stampanti` per vedere i nomi esatti delle stampanti di Windows. In bo-next, negli
-   apparecchi della postazione, scrivi questo nome nel campo dell'indirizzo.
-   - **Stampante di etichette QL**: in Windows, Proprietà stampante → Avanzate → **Impostazioni
-     predefinite** (valgono per tutti gli utenti, anche per il servizio) → Formato carta `62mm`,
-     Lunghezza `22` mm. Il ponte chiede il formato `62mm` (`cartaEtichette` in `config.json`), ma la
-     lunghezza la decide il driver (di partenza 90 mm).
-5. Prova a mano con `npm start` e stampa qualcosa da bo-next. Per fermarlo premi Ctrl+C.
-6. Installa il servizio, da un prompt aperto come amministratore: `npm run installa-servizio`.
-   Il ponte partirà da solo a ogni accensione del PC.
+## Installazione e aggiornamento (una riga per PC)
 
-Il log si trova in `log\ponte.log`.
+1. In bo-next, **Impostazioni → Postazioni**: crea la postazione del PC (es. "PC cassa") e **Genera token**.
+2. Sul PC apri PowerShell (non serve come amministratore: i permessi li chiede da solo) e incolla:
 
-## Scanner (Canon LiDE 400)
+   ```
+   irm https://raw.githubusercontent.com/modellismobaracca/ponte/main/installa.ps1 | iex
+   ```
 
-1. Installa NAPS2 (gratuito) da naps2.com, nella cartella proposta (`C:\Program Files\NAPS2`). Se lo metti
-   altrove, scrivi il percorso di `NAPS2.Console.exe` in `config.json` (`naps2`).
-2. Lancia `npm run scanner` per vedere il nome dello scanner. In bo-next, Impostazioni → Postazioni, aggiungi
-   un apparecchio di tipo **Scanner** e scrivi questo nome (basta una parte, es. `LiDE 400`) nel campo
-   dell'indirizzo.
-3. Se lo scanner non compare, prova il driver TWAIN: `"driverScanner": "twain"` in `config.json`.
-4. Da una scheda movimento: Documenti → **Scansiona** → Scansiona una pagina. Il ponte acquisisce dal vetro
-   (A4, 300 dpi, foglio raddrizzato) e manda la pagina a bo-next; per più pagine si ripete. Il PDF lo crea bo-next.
+   Lo script installa Node.js, Git e NAPS2 (se mancano), scarica il ponte in `C:\ponte`, chiede indirizzo di
+   bo-next e token (solo la prima volta), installa il servizio **Ponte bo-next** con l'utente di Windows del PC
+   (chiede la password: serve per lo scanner) e mostra stampanti e scanner trovati.
+3. In bo-next, nella postazione, aggiungi gli apparecchi: nella colonna "Stampante Windows / IP" c'è la
+   **tendina con le stampanti e gli scanner del PC** (il ponte li manda all'avvio e ogni 5 minuti, se cambiano).
+   RT: indirizzo IP scritto a mano.
 
-Il servizio Windows gira come utente di sistema: se lo scanner funziona con `npm start` ma non dal servizio,
-in Servizi di Windows → **Ponte bo-next** → Proprietà → Connessione, scegli l'utente del PC.
+**Aggiornare** il ponte: rilancia la stessa riga. Quello che c'è già viene saltato; `config.json` resta.
 
-## Aggiornare
+A mano restano solo i driver delle stampanti:
 
-Per aggiornare il ponte, nella sua cartella:
+- **Brother** (QL, DCP, HL): driver dal sito Brother (support.brother.com), prima di lanciare la riga.
+- **Stampante di etichette QL**: in Windows, Proprietà stampante → Avanzate → **Impostazioni predefinite**
+  (valgono per tutti gli utenti, anche per il servizio) → Formato carta `62mm`, Lunghezza `22` mm. Il ponte
+  chiede il formato `62mm` (`cartaEtichette` in `config.json`), ma la lunghezza la decide il driver.
 
-1. `git pull`;
-2. `npm install`;
-3. da Servizi di Windows, riavvia **Ponte bo-next**.
+Il log si trova in `C:\ponte\log\ponte.log`.
+
+## Scanner
+
+- Il ponte usa NAPS2 (installato dallo script in `C:\Program Files\NAPS2`; altrove: percorso di
+  `NAPS2.Console.exe` in `config.json`, chiave `naps2`).
+- Se lo scanner non compare nella tendina, prova il driver TWAIN: `"driverScanner": "twain"` in `config.json`,
+  poi rilancia la riga di installazione.
+- Da una scheda movimento: Documenti → **Scansiona** → Scansiona una pagina. Il ponte acquisisce dal vetro
+  (A4, 300 dpi, foglio raddrizzato) e manda la pagina a bo-next; per più pagine si ripete. Il PDF lo crea bo-next.
+- Lo scanner si vede solo se il servizio gira con l'utente del PC (Servizi di Windows → **Ponte bo-next** →
+  Proprietà → Connessione). Lo script lo imposta già; un utente senza password non può far girare servizi.
+
+## Installazione a mano (se lo script non si può usare)
+
+1. Node.js 20 o successivo da nodejs.org; il repository in `C:\ponte`; `npm install`.
+2. Copia `config.esempio.json` in `config.json`: `indirizzo` (bo-next) e `token` (Impostazioni → Postazioni).
+3. `npm run stampanti` e `npm run scanner` mostrano i nomi; `npm start` per una prova (Ctrl+C per fermarlo).
+4. Da un prompt come amministratore: `npm run installa-servizio`.
 
 ## Sviluppo
 
 - `npm test` lancia i test (`node --test`).
-- I lavori stampati, gli errori e gli esiti da reinviare sono in `src/lavori.js`.
+- I lavori stampati, gli errori e gli esiti da reinviare sono in `src/lavori.js`; stampanti e scanner mandati a
+  bo-next in `src/dispositivi.js`.
 - Le chiamate a bo-next sono in `src/api.js` (le API sono in `routes/api.php` di bo-next, prefisso `/api/v1/ponte`).

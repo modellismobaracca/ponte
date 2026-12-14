@@ -16,7 +16,17 @@ const servizio = new Service({
   wait: 5,
   grow: 0.5,
   maxRestarts: 100,
+  // diritto "Accesso come servizio" all'utente qui sotto (lo dà il programma del servizio, WinSW)
+  allowServiceLogon: Boolean(process.env.PONTE_UTENTE),
 });
+
+// Con l'utente del PC (PONTE_UTENTE / PONTE_PASSWORD, li passa installa.ps1): gli scanner WIA si vedono solo così.
+// Dopo l'installazione node-windows toglie la password dal file di configurazione del servizio.
+if (process.env.PONTE_UTENTE && process.env.PONTE_PASSWORD) {
+  servizio.logOnAs.account = process.env.PONTE_UTENTE;
+  servizio.logOnAs.password = process.env.PONTE_PASSWORD;
+  servizio.logOnAs.domain = process.env.PONTE_DOMINIO || process.env.COMPUTERNAME;
+}
 
 servizio.on('install', () => {
   servizio.start();

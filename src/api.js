@@ -41,6 +41,10 @@ function creaApi({ indirizzo, token }, fetchFn = fetch) {
     async configurazione() {
       return (await chiama('GET', '/configurazione')).json();
     },
+    /** Stampanti ([{nome, predefinita}]) e scanner ([nome]) trovati su questo PC */
+    async dispositivi({ stampanti, scanner }) {
+      return (await chiama('POST', '/dispositivi', { stampanti, scanner })).json();
+    },
     async lavori() {
       return (await (await chiama('GET', '/lavori')).json()).lavori ?? [];
     },

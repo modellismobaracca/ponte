@@ -14,17 +14,20 @@ function leggiConfigurazione(file = path.join(CARTELLA, 'config.json')) {
   if (!fs.existsSync(file)) {
     throw new Error(`Manca ${file}: copia config.esempio.json in config.json e scrivi indirizzo e token.`);
   }
-  const dati = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!dati.indirizzo || !/^https?:\/\//.test(dati.indirizzo)) {
+  // BOM di Blocco note e spazi copiati per sbaglio con il token: si tolgono
+  const dati = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+  const indirizzo = String(dati.indirizzo ?? '').trim();
+  const token = String(dati.token ?? '').trim();
+  if (!/^https?:\/\//.test(indirizzo)) {
     throw new Error('config.json: "indirizzo" deve iniziare con https://');
   }
-  if (!dati.token || !String(dati.token).startsWith('pst_')) {
+  if (!token.startsWith('pst_')) {
     throw new Error('config.json: "token" mancante (Impostazioni → Postazioni → Genera token).');
   }
 
   return {
-    indirizzo: dati.indirizzo.replace(/\/+$/, ''),
-    token: String(dati.token),
+    indirizzo: indirizzo.replace(/\/+$/, ''),
+    token,
     secondiLavori: Number(dati.secondiLavori) || 2,
     minutiConfigurazione: Number(dati.minutiConfigurazione) || 5,
     // formato carta del driver per le etichette (QL: "62mm" = rotolo continuo; o un formato su misura "62x22")

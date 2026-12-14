@@ -1,6 +1,6 @@
 {
   "name": "ponte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Ponte delle periferiche di bo-next (Modellismo F. Baracca): prende i lavori dalla coda di bo-next, li stampa sulle stampanti di Windows e acquisisce dallo scanner",
   "private": true,
   "main": "src/index.js",
